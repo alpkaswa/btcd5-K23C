@@ -1,0 +1,104 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DN18 Quản lý đóng gói combo</title>
+<style>
+:root{font-family:Inter,"Segoe UI",sans-serif;color:#183142;background:#edf2f5;font-size:16px}*{box-sizing:border-box}body{margin:0}header{background:#233b50;color:white;padding:26px max(24px,calc((100% - 1240px)/2))}h1{font-size:1.9rem;margin:0 0 8px}header p{margin:0;color:#dce9ef}main{max-width:1288px;margin:auto;padding:24px}.layout{display:grid;grid-template-columns:330px 1fr;gap:20px}.card{background:white;border:1px solid #d5e0e7;border-radius:12px;padding:22px;margin-bottom:20px}h2{font-size:1.2rem;margin:0 0 18px}label{display:block;font-weight:600;margin:14px 0 5px}input,select,button{font:inherit;border:1px solid #a9bcc8;border-radius:7px;padding:10px;width:100%;background:white;color:#183142}select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#335 50%),linear-gradient(135deg,#335 50%,transparent 50%);background-position:calc(100% - 17px) 18px,calc(100% - 12px) 18px;background-size:5px 5px;background-repeat:no-repeat;padding-right:28px}button{cursor:pointer;margin-top:16px;background:#233b50;color:white;font-weight:650}button:disabled{background:#bcc7cf;cursor:default}button.secondary{background:white;color:#233b50}input:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid #7babc0;outline-offset:2px}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}.summary div{border-bottom:3px solid #336b87;padding:10px 0}.summary small{display:block;font-size:.88rem;color:#536875}.summary strong{font-size:1.3rem;display:block;margin-top:6px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:11px 9px;text-align:right;border-bottom:1px solid #dbe5eb}th{background:#f2f5f7;font-size:.88rem}th:first-child,td:first-child{text-align:left}.scroll{overflow:auto}.alert{padding:13px;border-radius:7px;background:#fff0dd;color:#7b3e0d;line-height:1.5}.ok{background:#e4f2ee;color:#22513d}.muted{font-size:.88rem;color:#536875;line-height:1.5}.danger{color:#b03022;background:#fff0e9}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.remove{width:auto;font-size:.86rem;background:white;color:#983323;margin:0;padding:5px 10px}#notice{margin-top:12px}.full{margin-top:0}#feedback{margin-top:8px}
+@media(max-width:950px){.layout{grid-template-columns:1fr}.summary strong{font-size:1.05rem}main{padding:14px}.card{padding:16px}}@media(max-width:450px){.summary{grid-template-columns:1fr}.two{grid-template-columns:1fr}h1{font-size:1.5rem}header{padding:20px}}
+.layout>*{min-width:0}input,select{min-width:0;max-width:100%}h1,p,td{overflow-wrap:anywhere}
+</style><header><h1>Quản lý đóng gói combo DN18</h1><p>Giá thành chuẩn và lập lệnh sản xuất</p></header><main>
+<div class="layout"><section class="card"><h2>Lệnh sản xuất mới</h2>
+<form id="form"><label for="product">Sản phẩm</label><select id="product"></select>
+<label for="qty">Số lượng combo</label><input id="qty" type="number" min="1" step="1" value="10" required>
+<label for="date">Ngày sản xuất</label><input id="date" type="date" min="2026-07-01" value="2026-07-01" required>
+<label for="machine">Máy đóng gói</label><select id="machine"></select>
+<button id="create" type="submit">Lập lệnh và giữ vật tư</button></form><p id="feedback" aria-live="polite"></p>
+<p class="muted">Tồn được chốt ngày 30/06/2026 từ tồn đầu kỳ cộng nhập và trừ xuất. Giờ/đơn vị lấy trung vị lịch sử theo kế hoạch. Lịch mới sử dụng thứ Hai đến thứ Sáu.</p></section>
+<section class="card"><h2>Giá thành và kiểm tra vật tư</h2>
+<div class="summary"><div><small>Chuẩn mỗi combo (VND)</small><strong id="unit">—</strong></div><div><small>Chuẩn cả lô (VND)</small><strong id="total">—</strong></div><div><small>Giờ máy cần</small><strong id="hours">—</strong></div></div>
+<p id="status" class="alert" role="status" aria-live="polite"></p>
+<p id="breakdown"></p>
+<div class="scroll"><table><thead><tr><th scope="col">Vật tư</th><th scope="col">Định mức/đv</th><th scope="col">Giá chuẩn (đ)</th><th scope="col">Cần cho lô</th><th scope="col">Khả dụng</th><th scope="col">Thiếu</th></tr></thead><tbody id="bom"></tbody></table></div>
+<details><summary style="cursor:pointer;margin-top:14px">Xem cách tính tồn khả dụng</summary>
+<p class="muted">Tồn đầu kỳ + nhập đến 30/06 − xuất đến 30/06 + nhập bổ sung − lượng giữ cho các lệnh đã lập. Nguồn: TC_TonKhoDauKy và TC_PhieuKho.</p>
+<div class="scroll"><table><thead><tr><th>Mã</th><th>Đầu kỳ</th><th>Nhập</th><th>Xuất</th><th>Bổ sung</th><th>Đã giữ</th></tr></thead><tbody id="stockDetail"></tbody></table></div></details>
+<p id="capacity" class="muted"></p>
+</section></div>
+<section class="card"><h2>Nhập vật tư bổ sung để thử phương án</h2><div class="two"><div><label for="material">Mã vật tư</label><select id="material"></select></div><div><label for="receipt">Số lượng nhập đã xác nhận</label><input id="receipt" type="number" min="0.001" step="0.001" value="100"></div></div>
+<button id="receive" class="secondary" style="width:auto">Ghi nhập trong công cụ</button><p class="muted" id="receipts">Các phiếu nhập thử và lệnh mới được lưu trong trình duyệt. Nút xóa từng lệnh sẽ hoàn lại phần vật tư đã giữ. Các khoản nhập này chỉ dùng từ 01/07/2026.</p></section>
+<section class="card"><h2>Lệnh đã lập trong công cụ</h2><div class="scroll"><table><thead><tr><th>Mã lệnh</th><th>SP</th><th>Ngày</th><th>Máy</th><th>SL</th><th>Giờ máy</th><th>Giá thành lô</th><th></th></tr></thead><tbody id="orders"></tbody></table></div><button class="secondary" id="download" style="width:auto">Tải danh sách lệnh JSON</button></section></main>
+<script type="application/json" id="data">{"items":{"VT01":{"MaHang":"VT01","TenHang":"Hộp combo","LoaiHang":"Vật tư","DonVi":"cái","GiaVonChuan":9000,"TaiKhoanKho":152,"GiaBanNiem":0,"HanDungNgay":0,"DongGoc":2},"VT02":{"MaHang":"VT02","TenHang":"Màng co","LoaiHang":"Vật tư","DonVi":"cuộn","GiaVonChuan":90000,"TaiKhoanKho":152,"GiaBanNiem":0,"HanDungNgay":0,"DongGoc":3},"VT03":{"MaHang":"VT03","TenHang":"Tem nhãn","LoaiHang":"Vật tư","DonVi":"cuộn","GiaVonChuan":35000,"TaiKhoanKho":152,"GiaBanNiem":0,"HanDungNgay":0,"DongGoc":4},"VT04":{"MaHang":"VT04","TenHang":"Thùng carton","LoaiHang":"Vật tư","DonVi":"cái","GiaVonChuan":9000,"TaiKhoanKho":152,"GiaBanNiem":0,"HanDungNgay":0,"DongGoc":5},"VT05":{"MaHang":"VT05","TenHang":"Dây đai","LoaiHang":"Vật tư","DonVi":"cuộn","GiaVonChuan":40000,"TaiKhoanKho":152,"GiaBanNiem":0,"HanDungNgay":0,"DongGoc":6},"VT06":{"MaHang":"VT06","TenHang":"Băng keo","LoaiHang":"Vật tư","DonVi":"cuộn","GiaVonChuan":22000,"TaiKhoanKho":152,"GiaBanNiem":0,"HanDungNgay":0,"DongGoc":7},"TP01":{"MaHang":"TP01","TenHang":"Sách kỹ năng loại A","LoaiHang":"Hàng hóa","DonVi":"cuốn","GiaVonChuan":68015,"TaiKhoanKho":156,"GiaBanNiem":95000,"HanDungNgay":0,"DongGoc":8},"TP02":{"MaHang":"TP02","TenHang":"Sách kỹ năng loại B","LoaiHang":"Hàng hóa","DonVi":"cuốn","GiaVonChuan":82030,"TaiKhoanKho":156,"GiaBanNiem":112100,"HanDungNgay":0,"DongGoc":9},"TP03":{"MaHang":"TP03","TenHang":"Sách thiếu nhi loại A","LoaiHang":"Hàng hóa","DonVi":"cuốn","GiaVonChuan":48808,"TaiKhoanKho":156,"GiaBanNiem":65000,"HanDungNgay":0,"DongGoc":10},"TP04":{"MaHang":"TP04","TenHang":"Sách thiếu nhi loại B","LoaiHang":"Hàng hóa","DonVi":"cuốn","GiaVonChuan":53757,"TaiKhoanKho":156,"GiaBanNiem":76700,"HanDungNgay":0,"DongGoc":11},"TP05":{"MaHang":"TP05","TenHang":"Vở học sinh loại A","LoaiHang":"Hàng hóa","DonVi":"thếp","GiaVonChuan":42763,"TaiKhoanKho":156,"GiaBanNiem":58000,"HanDungNgay":0,"DongGoc":12},"TP06":{"MaHang":"TP06","TenHang":"Vở học sinh loại B","LoaiHang":"Hàng hóa","DonVi":"thếp","GiaVonChuan":50636,"TaiKhoanKho":156,"GiaBanNiem":68400,"HanDungNgay":0,"DongGoc":13},"TP07":{"MaHang":"TP07","TenHang":"Bộ flashcard loại A","LoaiHang":"Hàng hóa","DonVi":"bộ","GiaVonChuan":85403,"TaiKhoanKho":156,"GiaBanNiem":120000,"HanDungNgay":0,"DongGoc":14},"TP08":{"MaHang":"TP08","TenHang":"Bộ flashcard loại B","LoaiHang":"Hàng hóa","DonVi":"bộ","GiaVonChuan":104514,"TaiKhoanKho":156,"GiaBanNiem":141600,"HanDungNgay":0,"DongGoc":15},"TP09":{"MaHang":"TP09","TenHang":"Từ điển loại A","LoaiHang":"Hàng hóa","DonVi":"cuốn","GiaVonChuan":159046,"TaiKhoanKho":156,"GiaBanNiem":210000,"HanDungNgay":0,"DongGoc":16},"TP10":{"MaHang":"TP10","TenHang":"Từ điển loại B","LoaiHang":"Hàng hóa","DonVi":"cuốn","GiaVonChuan":179230,"TaiKhoanKho":156,"GiaBanNiem":247800,"HanDungNgay":0,"DongGoc":17},"TP11":{"MaHang":"TP11","TenHang":"Combo Sách thiếu nhi loại A + Sách kỹ năng loại B","LoaiHang":"Hàng hóa","DonVi":"combo","GiaVonChuan":139838,"TaiKhoanKho":156,"GiaBanNiem":164000,"HanDungNgay":0,"DongGoc":18},"TP12":{"MaHang":"TP12","TenHang":"Combo Bộ flashcard loại A + Sách kỹ năng loại B","LoaiHang":"Hàng hóa","DonVi":"combo","GiaVonChuan":176433,"TaiKhoanKho":156,"GiaBanNiem":215000,"HanDungNgay":0,"DongGoc":19},"TP91":{"MaHang":"TP91","TenHang":"Combo Sách thiếu nhi loại A + Sách kỹ năng loại B","LoaiHang":"Hàng hóa","DonVi":"combo","GiaVonChuan":139838,"TaiKhoanKho":156,"GiaBanNiem":164000,"HanDungNgay":0,"DongGoc":20},"TP92":{"MaHang":"TP92","TenHang":"Vở học sinh loại B","LoaiHang":"Hàng hóa","DonVi":"thếp","GiaVonChuan":50636,"TaiKhoanKho":156,"GiaBanNiem":68400,"HanDungNgay":0,"DongGoc":21}},"bom":[{"MaSP":"TP11","MaVatTu":"TP03","DinhMuc":1.0,"DonVi":"cuốn","HaoHaoPct":0,"DongGoc":2},{"MaSP":"TP11","MaVatTu":"TP02","DinhMuc":1,"DonVi":"cuốn","HaoHaoPct":0,"DongGoc":3},{"MaSP":"TP11","MaVatTu":"VT01","DinhMuc":1,"DonVi":"cái","HaoHaoPct":0,"DongGoc":4},{"MaSP":"TP12","MaVatTu":"TP07","DinhMuc":1.0,"DonVi":"bộ","HaoHaoPct":0,"DongGoc":5},{"MaSP":"TP12","MaVatTu":"TP02","DinhMuc":1,"DonVi":"cuốn","HaoHaoPct":0,"DongGoc":6},{"MaSP":"TP12","MaVatTu":"VT01","DinhMuc":1,"DonVi":"cái","HaoHaoPct":0,"DongGoc":7}],"stock":{"VT01":261.592,"VT02":3,"VT03":3,"VT04":3,"VT05":2,"VT06":2,"TP01":318,"TP02":532.12,"TP03":857.066,"TP04":537,"TP05":488,"TP06":1602,"TP07":825.303,"TP08":317,"TP09":160,"TP10":0,"TP11":281,"TP12":216,"TP91":7,"TP92":-589},"rates":{"TP11":0.10706319702602231,"TP12":0.07339449541284404},"machines":{"MAY01":{"MaMay":"MAY01","TenMay":"Dây chuyền / bàn làm việc 1","CongSuatGioNgay":10,"NamMua":2019,"DongGoc":2},"MAY02":{"MaMay":"MAY02","TenMay":"Dây chuyền / bàn làm việc 2","CongSuatGioNgay":10,"NamMua":2021,"DongGoc":3},"MAY03":{"MaMay":"MAY03","TenMay":"Dây chuyền / bàn làm việc 3","CongSuatGioNgay":10,"NamMua":2020,"DongGoc":4},"MAY04":{"MaMay":"MAY04","TenMay":"Dây chuyền / bàn làm việc 4","CongSuatGioNgay":16,"NamMua":2020,"DongGoc":5},"MAY05":{"MaMay":"MAY05","TenMay":"Dây chuyền / bàn làm việc 5","CongSuatGioNgay":10,"NamMua":2022,"DongGoc":6}},"eligible":{"TP11":["MAY03","MAY04","MAY05"],"TP12":["MAY01","MAY02","MAY03","MAY04","MAY05"]},"cutoff":"2026-06-30","stockBasis":{"TP02":{"opening":905.0,"received":6670.0,"issued":7042.88},"TP03":{"opening":1051.0,"received":7170.0,"issued":7363.934},"TP07":{"opening":738.0,"received":4840.0,"issued":4752.697},"VT01":{"opening":626.0,"received":3040.0,"issued":3404.408}},"requiredCodes":{"TP11":["TP03","TP02","VT01"],"TP12":["TP07","TP02","VT01"]}}</script><script>
+const data=JSON.parse(document.getElementById('data').textContent),$=id=>document.getElementById(id);
+const money=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:2}),qtyfmt=new Intl.NumberFormat('vi-VN',{maximumFractionDigits:3});
+const key='DN18_CD5_SP5_v1';let state={orders:[],receipts:{}};
+try{const saved=JSON.parse(localStorage.getItem(key));if(saved&&Array.isArray(saved.orders)&&saved.receipts&&typeof saved.receipts==='object')state=saved}catch{}
+const products=[...new Set(data.bom.map(r=>r.MaSP))];
+function option(select,value,text){const o=document.createElement('option');o.value=value;o.textContent=text;select.append(o)}
+for(const p of products)option($('product'),p,p+' — '+data.items[p].TenHang);
+for(const c of Object.keys(data.stockBasis))option($('material'),c,c+' — '+data.items[c].TenHang);
+function machineOptions(){const p=$('product').value;$('machine').replaceChildren();for(const m of data.eligible[p]??[])option($('machine'),m,m+' ('+data.machines[m].CongSuatGioNgay+' giờ/ngày)')}
+function inventory(code){
+ const basis=data.stockBasis[code];
+ if(!basis)return null;
+ const added=state.receipts[code]??0;
+ const reserved=state.orders.reduce((sum,order)=>sum+(order.materials?.[code]??0),0);
+ const available=Math.round((basis.opening+basis.received-basis.issued+added-reserved)*1e6)/1e6;
+ return {...basis,added,reserved,available};
+}
+function cell(row,value,cls){const c=document.createElement('td');c.textContent=value;if(cls)c.className=cls;row.append(c);return c}
+function evaluate(){
+ const p=$('product').value,n=Number($('qty').value),date=$('date').value,m=$('machine').value,rows=data.bom.filter(b=>b.MaSP===p),messages=[];
+ const valid=n>0&&Number.isSafeInteger(n);if(!valid)messages.push('Nhập số lượng nguyên dương.');
+ if(!date||date<'2026-07-01')messages.push('Ngày sản xuất cần từ 01/07/2026.');
+ if(date&&[0,6].includes(new Date(date+'T12:00:00').getDay()))messages.push('Ngày đã chọn là cuối tuần.');
+ const materials={};let materialCost=0,bomValid=true;
+ const requiredCodes=data.requiredCodes[p]??[];
+ const seen=new Set();
+ $('bom').replaceChildren();
+ $('stockDetail').replaceChildren();
+ for(const r of rows){
+  const item=data.items[r.MaVatTu],eff=r.DinhMuc*(1+r.HaoHaoPct/100);
+  if(!item||!requiredCodes.includes(r.MaVatTu)||seen.has(r.MaVatTu)||eff<=0||!Number.isFinite(eff)||!Number.isFinite(item.GiaVonChuan)||item.GiaVonChuan<=0){
+   bomValid=false;messages.push('BOM hoặc giá chuẩn không hợp lệ ở '+r.MaVatTu+'.');continue;
+  }
+  seen.add(r.MaVatTu);
+  const balance=inventory(r.MaVatTu);
+  const need=valid?n*eff:0,available=balance?.available;
+  const short=balance&&valid?Math.max(0,Math.round((need-available)*1e6)/1e6):null;
+  materials[r.MaVatTu]=need;materialCost+=eff*item.GiaVonChuan;
+  const tr=document.createElement('tr');cell(tr,r.MaVatTu+' '+item.TenHang+' ('+item.DonVi+')');cell(tr,qtyfmt.format(eff));cell(tr,money.format(item.GiaVonChuan));cell(tr,valid?qtyfmt.format(need):'—');cell(tr,balance?qtyfmt.format(available):'Chưa có dữ liệu');cell(tr,short===null?'—':qtyfmt.format(short),short>0?'danger':'');$('bom').append(tr);
+  if(balance){
+   const detail=document.createElement('tr');cell(detail,r.MaVatTu);
+   for(const field of ['opening','received','issued','added','reserved'])cell(detail,qtyfmt.format(balance[field]));
+   $('stockDetail').append(detail);
+  }else messages.push('Chưa có số tồn cho '+r.MaVatTu+'.');
+  if(short>0)messages.push('Thiếu '+qtyfmt.format(short)+' '+item.DonVi+' '+r.MaVatTu+'.');
+ }
+ const missing=requiredCodes.filter(code=>!seen.has(code));
+ if(!requiredCodes.length||missing.length){
+  bomValid=false;messages.push('Thiếu dòng thành phần BOM'+(missing.length?' '+missing.join(', '):'')+'.');
+ }
+ const rate=data.rates[p],capacity=data.machines[m]?.CongSuatGioNgay,hours=valid?n*rate:NaN;
+ const already=state.orders.filter(o=>o.date===date&&o.machine===m).reduce((s,o)=>s+o.hours,0);
+ if(!Number.isFinite(rate)||!capacity)messages.push('Thiếu định tuyến hoặc công suất máy.');
+ else if(valid&&hours+already>capacity+1e-8)messages.push('Giờ máy vượt công suất ngày đã chọn.');
+ const overhead=materialCost*0.12, unitCost=materialCost+overhead;
+ $('unit').textContent=bomValid?money.format(unitCost):'—';
+ $('total').textContent=bomValid&&valid?money.format(unitCost*n):'—';
+ $('hours').textContent=Number.isFinite(hours)?qtyfmt.format(hours):'—';
+ $('breakdown').textContent=bomValid
+  ? 'Mỗi combo: '+money.format(materialCost)+' đ vật tư + '+money.format(overhead)+' đ nhân công và chi phí chung (12% theo Phiếu 05).'
+  : 'Chưa thể tính giá thành khi định mức hoặc giá vật tư chưa đầy đủ.';
+ $('capacity').textContent='Công suất ngày '+(capacity??'—')+' giờ. Đã giữ '+qtyfmt.format(already)+' giờ. Còn '+qtyfmt.format(Math.max(0,(capacity??0)-already))+' giờ.';
+ $('status').textContent=messages.length?messages.join(' '):'Đủ vật tư và công suất cho lệnh này.';$('status').className='alert'+(messages.length?'':' ok');
+ $('create').disabled=messages.length>0;
+ return {valid:messages.length===0,product:p,qty:n,date,machine:m,materials,hours,total:unitCost*n};
+}
+function save(){try{localStorage.setItem(key,JSON.stringify(state))}catch{$('feedback').textContent='Trình duyệt chưa lưu được. Hãy tải danh sách JSON trước khi đóng trang.'}}
+function renderOrders(){
+ $('orders').replaceChildren();
+ for(const o of state.orders){const tr=document.createElement('tr');[o.id,o.product,o.date,o.machine,qtyfmt.format(o.qty),qtyfmt.format(o.hours),money.format(o.total)].forEach(v=>cell(tr,v));const c=cell(tr,'');const b=document.createElement('button');b.type='button';b.className='remove';b.textContent='Xóa lệnh';b.addEventListener('click',()=>{state.orders=state.orders.filter(x=>x.id!==o.id);save();renderOrders();evaluate()});c.append(b);$('orders').append(tr)}
+}
+$('product').addEventListener('change',()=>{machineOptions();evaluate()});for(const id of ['qty','date','machine'])$(id).addEventListener('input',evaluate);
+$('form').addEventListener('submit',e=>{e.preventDefault();const o=evaluate();if(!o.valid)return;const entry={...o,id:'MO-'+Date.now()+'-'+Math.random().toString(36).slice(2,6)};state.orders.push(entry);save();renderOrders();evaluate();$('feedback').textContent='Đã lập lệnh '+entry.id+'. Vật tư và giờ máy đã được giữ.'});
+$('receive').addEventListener('click',()=>{const n=Number($('receipt').value),c=$('material').value;if(!Number.isFinite(n)||n<=0){$('feedback').textContent='Số nhập phải là số dương.';return}state.receipts[c]=(state.receipts[c]??0)+n;save();evaluate();$('receipts').textContent='Đã ghi bổ sung '+qtyfmt.format(n)+' '+c+'. Tổng bổ sung của mã này '+qtyfmt.format(state.receipts[c])+'.'});
+$('download').addEventListener('click',()=>{const a=document.createElement('a');const url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.href=url;a.download='DN18_LenhSanXuat.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)});
+machineOptions();renderOrders();evaluate();
+</script></html>
